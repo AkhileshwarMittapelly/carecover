@@ -79,7 +79,7 @@ Two question sets, answered against the sample policy. `baseline` = plain TF-IDF
 
 ## Deploy (AWS EC2 sketch)
 
-1. Launch a small Ubuntu instance, install Docker.
+1. Launched a small Ubuntu instance, install Docker.
 2. `git clone`, `docker build -t carecover .`, `docker run -d -p 80:8000 --restart always carecover`.
 3. Put Nginx or an ALB with HTTPS in front before sharing the link. Mount a volume at `/app/data` to keep the log and uploads.
 
