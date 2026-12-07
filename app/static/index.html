@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareCover: ask your health policy</title>
+<style>
+:root{--ink:#14263b;--muted:#5b6b7c;--paper:#f4f6f8;--panel:#fff;--teal:#0d7c7a;--teal-d:#095c5a;--amber:#b4560f;--amber-bg:#fdf1e6;--rose:#a23b4a;--rose-bg:#fbeceb;--line:#d5dce4;--ok-bg:#e6f4f3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:Georgia,"Iowan Old Style",serif;font-weight:600;margin:0}
+header{padding:20px clamp(16px,4vw,40px);border-bottom:1px solid var(--line);background:var(--panel);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+header h1{font-size:1.6rem}header p{margin:0;color:var(--muted);font-size:.95rem}
+.wrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;padding:24px clamp(16px,4vw,40px);max-width:1180px;margin:0 auto}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+aside{align-self:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+aside h2{font-size:1rem;margin-bottom:10px}
+select,input[type=text],textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:#fff;padding:10px 16px}
+button:hover{background:var(--teal-d)}button.ghost{background:#fff;color:var(--teal)}button.ghost:hover{background:var(--ok-bg)}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid #7cc4c2;outline-offset:2px}
+.hint{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);padding:10px 14px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--teal)}
+.row{display:flex;gap:10px}.row>input{flex:1}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.chips button{background:#fff;color:var(--ink);border:1px solid var(--line);padding:6px 12px;font-size:.88rem}
+.chips button:hover{border-color:var(--teal)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-top:16px;border-left:5px solid var(--teal)}
+.card.review{border-left-color:var(--amber)}.card.notfound{border-left-color:var(--muted)}.card.refused{border-left-color:var(--rose)}
+.q{color:var(--muted);font-size:.9rem;margin:0 0 6px}
+.badge{display:inline-block;font-size:.82rem;padding:2px 10px;border-radius:99px;background:var(--ok-bg);color:var(--teal-d);margin-bottom:8px}
+.badge.review{background:var(--amber-bg);color:var(--amber)}.badge.refused{background:var(--rose-bg);color:var(--rose)}.badge.notfound{background:#eceff2;color:var(--muted)}
+.answer{margin:4px 0 10px;max-width:72ch}
+.pg{display:inline-block;border:1px solid var(--teal);color:var(--teal-d);background:#fff;border-radius:6px;padding:0 6px;font-size:.82rem;margin:0 2px;cursor:pointer}
+.pg:hover{background:var(--ok-bg)}
+.src{background:var(--paper);border-radius:8px;padding:10px 12px;margin-top:8px;font-size:.92rem;max-width:72ch}
+.src b{font-family:Georgia,serif}
+.meta{color:var(--muted);font-size:.82rem;margin-top:10px}
+.clause{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:150px 1fr;gap:12px}
+.clause .lab{font-weight:600}.lab.excluded{color:var(--rose)}.lab.waiting,.lab.limit{color:var(--amber)}.lab.covered{color:var(--teal-d)}
+@media(max-width:560px){.clause{grid-template-columns:1fr;gap:2px}}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.tile b{display:block;font:600 1.7rem Georgia,serif}.tile span{color:var(--muted);font-size:.85rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem;background:var(--panel);border:1px solid var(--line)}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted)}.tbl{overflow-x:auto;margin-top:12px}
+.disc{margin-top:28px;color:var(--muted);font-size:.85rem;max-width:72ch}
+.err{color:var(--rose);margin-top:10px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>CareCover</h1><p>Ask what your health insurance policy says. Every answer shows the page it came from.</p></header>
+<div class="wrap">
+<aside>
+  <h2>Policy</h2>
+  <label for="policy" class="hint" style="margin:0 0 6px;display:block">Choose a policy</label>
+  <select id="policy"></select>
+  <h2 style="margin-top:18px">Upload a policy PDF</h2>
+  <input type="file" id="file" accept="application/pdf" aria-label="Policy PDF">
+  <button class="ghost" id="upload" style="margin-top:8px;width:100%">Upload and read</button>
+  <p class="hint">Text PDFs only, up to 10 MB. Names, phone numbers and IDs are masked before anything is saved.</p>
+  <p class="err" id="uerr" hidden></p>
+</aside>
+<main>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="ask">Ask a question</button>
+    <button role="tab" aria-selected="false" data-tab="claim">Check a treatment</button>
+    <button role="tab" aria-selected="false" data-tab="dash">Dashboard</button>
+  </div>
+
+  <section id="ask">
+    <form class="row" id="askf"><input type="text" id="q" maxlength="500" aria-label="Your question" placeholder="Is maternity covered?" required><button id="askb">Ask</button></form>
+    <div class="chips" id="examples"></div>
+    <div id="askout"></div>
+  </section>
+
+  <section id="claim" hidden>
+    <form class="row" id="claimf"><input type="text" id="t" maxlength="500" aria-label="Treatment" placeholder="Knee replacement" required><button id="claimb">Check cover</button></form>
+    <p class="hint">Describe a treatment or procedure. CareCover lists the clauses that apply: exclusions, waiting periods, limits and cover.</p>
+    <div id="claimout"></div>
+  </section>
+
+  <section id="dash" hidden>
+    <div class="tiles" id="tiles"></div>
+    <h3 style="margin:22px 0 6px;font-size:1.1rem">Needs human review</h3>
+    <div class="tbl"><table id="rev"></table></div>
+    <h3 style="margin:22px 0 6px;font-size:1.1rem">Recent questions (masked)</h3>
+    <div class="tbl"><table id="recent"></table></div>
+  </section>
+  <p class="disc">CareCover explains what a policy document says. It is not medical advice, and it cannot decide a claim. Your insurer or TPA makes the final decision.</p>
+</main>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
+const api=async(u,o)=>{const r=await fetch(u,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||"Something went wrong. Try again.");return j};
+const post=(u,b)=>api(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
+const pid=()=>$("#policy").value;
+
+async function loadPolicies(sel){
+  const ps=await api("/api/policies");const s=$("#policy");s.replaceChildren();
+  ps.forEach(p=>{const o=el("option",null,`${p.name} (${p.pages} pages)`);o.value=p.id;s.append(o)});
+  if(sel)s.value=sel;
+}
+["Is maternity covered?","What is the waiting period for pre-existing conditions?","What is the room rent limit?","How long do I have to submit reimbursement documents?","Should I take paracetamol for fever?"].forEach(x=>{
+  const b=el("button",null,x);b.type="button";b.onclick=()=>{$("#q").value=x;$("#askf").requestSubmit()};$("#examples").append(b)});
+
+function answerNode(text,cites){
+  const p=el("p","answer");const by={};cites.forEach(c=>by[c.page]=c);
+  text.split(/(\[p\.\d+\])/).forEach(part=>{
+    const m=part.match(/^\[p\.(\d+)\]$/);
+    if(!m){p.append(part);return}
+    const b=el("button","pg","p."+m[1]);b.type="button";b.title="Show the source text";
+    b.onclick=()=>{const box=p.parentNode.querySelector(".src");const c=by[m[1]];
+      if(!c){return}box.hidden=false;box.replaceChildren(el("b",null,`Page ${c.page}${c.heading?" · "+c.heading:""}`),el("div",null,c.excerpt))};
+    p.append(b);
+  });return p;
+}
+function resultCard(r,question){
+  const kind=r.status==="refused"?"refused":r.status==="abstained"?"notfound":r.needs_review?"review":"";
+  const card=el("div","card "+kind);
+  card.append(el("p","q",question));
+  card.append(el("span","badge "+kind,{refused:"Can't help with that",notfound:"Not found in the policy",review:"Answered, needs review",}[kind]||"Answered from the policy"));
+  card.append(answerNode(r.answer,r.citations));
+  const src=el("div","src");src.hidden=true;card.append(src);
+  const bits=[];
+  if(r.pii_masked&&r.pii_masked.length)bits.push("Masked before saving: "+r.pii_masked.join(", ").toLowerCase());
+  if(r.status!=="refused")bits.push(`Retrieval score ${r.confidence.retrieval_score}`);
+  if(r.needs_review)bits.push("Flagged for a human to double-check");
+  card.append(el("p","meta",bits.join(" · ")));
+  return card;
+}
+$("#askf").onsubmit=async e=>{e.preventDefault();const b=$("#askb");b.disabled=true;
+  try{const q=$("#q").value;const r=await post("/api/ask",{policy_id:pid(),question:q});
+    $("#askout").prepend(resultCard(r,r.question_masked||q));}catch(x){const p=el("p","err",x.message);$("#askout").prepend(p)}
+  b.disabled=false};
+$("#claimf").onsubmit=async e=>{e.preventDefault();const b=$("#claimb");b.disabled=true;
+  try{const t=$("#t").value;const r=await post("/api/claim-check",{policy_id:pid(),treatment:t});
+    const kind=r.status==="refused"?"refused":r.status==="not_found"||r.status==="abstained"?"notfound":/excluded/.test(r.claim?.status||"")||r.needs_review?"review":"";
+    const card=el("div","card "+kind);card.append(el("p","q",r.question_masked||t));
+    card.append(el("span","badge "+kind,r.status==="refused"?"Can't help with that":(r.claim?.status||r.status).replace(/_/g," ")));
+    card.append(el("p","answer",r.answer));
+    (r.claim?.clauses||[]).forEach(c=>{const row=el("div","clause");row.append(el("div","lab "+c.category,c.label));
+      const d=el("div");d.append(c.clause+" ");const pg=el("span","pg","p."+c.page);d.append(pg);row.append(d);card.append(row)});
+    $("#claimout").prepend(card);}catch(x){$("#claimout").prepend(el("p","err",x.message))}
+  b.disabled=false};
+
+$("#upload").onclick=async()=>{const f=$("#file").files[0];const er=$("#uerr");er.hidden=true;
+  if(!f){er.textContent="Choose a PDF first.";er.hidden=false;return}
+  const fd=new FormData();fd.append("file",f);$("#upload").disabled=true;
+  try{const j=await api("/api/policies/upload",{method:"POST",body:fd});await loadPolicies(j.id)}
+  catch(x){er.textContent=x.message;er.hidden=false}
+  $("#upload").disabled=false};
+
+function table(t,head,rows){t.replaceChildren();const h=el("tr");head.forEach(x=>h.append(el("th",null,x)));t.append(h);
+  rows.forEach(r=>{const tr=el("tr");r.forEach(c=>{const td=el("td");c instanceof Node?td.append(c):td.textContent=c;tr.append(td)});t.append(tr)})}
+async function loadDash(){
+  const s=await api("/api/stats");const bs=s.by_status;
+  const tiles=[["Questions",s.total],["Answered",bs.answered||0],["Not found",bs.abstained||0],["Refused",bs.refused||0],
+   ["Open reviews",s.needs_review_open],["Masked PII",s.pii_masked_queries],["Avg retrieval score",s.avg_top_score??"-"],["Median latency",s.p50_latency_ms!=null?s.p50_latency_ms+" ms":"-"]];
+  $("#tiles").replaceChildren(...tiles.map(([l,v])=>{const d=el("div","tile");d.append(el("b",null,v),el("span",null,l));return d}));
+  const rv=await api("/api/review");
+  table($("#rev"),["#","Question","Score",""],rv.map(r=>{const b=el("button","ghost","Mark reviewed");b.onclick=async()=>{await post(`/api/review/${r.id}/resolve`,{note:"reviewed in dashboard"});loadDash()};
+    return [r.id,r.question,r.top_score??"-",b]}));
+  if(!rv.length)$("#rev").replaceChildren(el("caption",null,"Nothing waiting for review."));
+  table($("#recent"),["#","Type","Question","Result"],s.recent.map(r=>[r.id,r.mode,r.question,r.status+(r.refusal_reason?" ("+r.refusal_reason+")":"")+(r.needs_review?" · review":"")]));
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  ["ask","claim","dash"].forEach(id=>$("#"+id).hidden=id!==b.dataset.tab);
+  if(b.dataset.tab==="dash")loadDash().catch(x=>alert(x.message))});
+loadPolicies().catch(()=>{});
+</script>
+</body>
+</html>

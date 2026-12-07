@@ -1,0 +1,8 @@
+fastapi>=0.115
+uvicorn>=0.30
+pypdf>=5.0
+scikit-learn>=1.5
+numpy>=1.26
+langgraph>=0.2
+reportlab>=4.0
+python-multipart>=0.0.9

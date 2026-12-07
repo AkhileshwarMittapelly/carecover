@@ -1,0 +1,4 @@
+# Optional: semantic retrieval (RETRIEVER=chroma) and Hugging Face generation (LLM_PROVIDER=hf)
+chromadb>=0.5
+sentence-transformers>=3.0
+huggingface_hub>=0.24
